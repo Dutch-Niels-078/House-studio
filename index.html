@@ -56,6 +56,7 @@ dialog::backdrop{background:#000a}dialog h3{margin:14px 0 4px;font-size:14px}dia
 kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;background:#222733}
 .tn span{width:62px}.tn button{width:34px}.tn input{width:64px}
 .hd.now{background:#2b3140;color:var(--ink);font-weight:600}
+#status{white-space:pre-line}
 </style></head><body><main>
 <header><h1>Piano House Studio</h1>
  <ol class="steps"><li id="st1" class="now">1 · Piano toevoegen</li><li id="st2">2 · Bijstellen</li><li id="st3">3 · Luisteren en bewaren</li></ol>
@@ -68,6 +69,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;background:#222
  <details id="live"><summary>Of neem hier live op (microfoon, of de Juno via USB)</summary>
   <div class="row">
    <button id="connect">Verbind ingang</button>
+   <button id="scan" title="Luistert een paar seconden naar elke ingang terwijl jij speelt">Test alle ingangen</button>
    <select id="devices" hidden title="Geluidsingang"></select>
    <div id="meters" hidden title="Niveau links en rechts: beweegt als er geluid binnenkomt"><div class="meter"><i id="ml"></i></div><div class="meter" style="margin-top:3px"><i id="mr"></i></div></div>
    <button id="record" disabled title="Eerst een ingang verbinden (sneltoets R)">● Opnemen</button>
@@ -182,13 +184,40 @@ $('connect').onclick=async()=>{
     // opened as a file, the browser may hide the device list: the stream itself still says what it is
     const using=stream.getAudioTracks()[0].label||'the default input';
     if(!list.length){sel.add(new Option(using,''));juno=/juno|roland/i.test(using)}
-    sel.hidden=false;$('meters').hidden=false;$('record').disabled=false;meter();
+    sel.hidden=false;$('meters').hidden=false;$('record').disabled=false;if(!meterOn)meter();
     say(juno?'Juno verbonden. Speel een paar noten (de balkjes moeten bewegen) en druk op Opnemen.'
             :'Ik luister naar “'+using+'”. Speel een paar noten (de balkjes moeten bewegen) en druk op Opnemen. Wil je de Juno: kies die in Windows als invoer en herlaad de pagina.');
   }catch(e){say('Ik kan geen geluidsingang openen. Klik op Toestaan als de browser om de microfoon vraagt, en zet in Windows: Instellingen › Privacy › Microfoon aan. (Technisch: '+e.message+')',true)}
 };
+$('scan').onclick=async()=>{
+  if(recording)return;
+  try{
+    const c=ctx();await openInput();
+    const all=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&d.label);
+    const list=all.filter(d=>!/^(default|communications)$/.test(d.deviceId));
+    if(!list.length)return say('De browser geeft de namen van je ingangen niet door. Open de app via de website (https) in plaats van als bestand.',true);
+    busy(true);$('prog').value=0;const found=[];
+    for(let i=0;i<list.length;i++){
+      say(`Blijf noten spelen… ingang ${i+1} van ${list.length}: ${list[i].label}`);$('prog').value=i/list.length;
+      let peak=0,note='';
+      try{await openInput(list[i].deviceId);const d=new Float32Array(1024),t0=Date.now();
+        while(Date.now()-t0<3000){await new Promise(r=>setTimeout(r,15));for(const a of analyser){a.getFloatTimeDomainData(d);for(const v of d)peak=Math.max(peak,Math.abs(v))}}
+        if(stream.getAudioTracks()[0].muted)note=' (gedempt door Windows of de driver)';
+      }catch(e){note=' (kan niet geopend worden: '+e.name+')'}
+      found.push({d:list[i],peak,note});
+    }
+    busy(false);
+    const best=found.slice().sort((a,b)=>b.peak-a.peak)[0],ok=best.peak>.005,pick=ok?best.d:(list.find(d=>/juno/i.test(d.label))||list[0]);
+    const sel=$('devices');sel.innerHTML='';all.forEach(d=>sel.add(new Option(d.label,d.deviceId)));sel.value=pick.deviceId;sel.hidden=false;$('meters').hidden=false;$('record').disabled=false;
+    await openInput(pick.deviceId);if(!meterOn)meter();
+    const lines=found.map(f=>`${f.peak>.005?'✔ geluid':'✘ stil'} (piek ${f.peak?Math.round(20*Math.log10(f.peak))+' dB':'niets'})  ${f.d.label}${f.note}`).join('\n');
+    say((ok?`Gevonden: “${best.d.label}” geeft geluid en is nu gekozen.`:'Geen enkele ingang geeft geluid. Als je wel speelde, levert Windows stilte aan de browser.')+'\n'+lines+(c.state!=='running'?'\nLet op: audio staat gepauzeerd in de browser. Klik ergens op de pagina en test opnieuw.':''),!ok);
+  }catch(e){busy(false);say('Testen lukte niet. Sta de microfoon toe en probeer opnieuw. (Technisch: '+e.message+')',true)}
+};
 $('devices').onchange=async e=>{try{await openInput(e.target.value);say('Ik luister nu naar: '+e.target.selectedOptions[0].text)}catch(err){say(err.message,true)}};
+let meterOn=false;
 function meter(){
+  meterOn=true;
   const d=new Float32Array(1024);
   ['ml','mr'].forEach((id,i)=>{analyser[i].getFloatTimeDomainData(d);let p=0;for(const v of d)p=Math.max(p,Math.abs(v));$(id).style.width=Math.min(100,Math.sqrt(p)*100)+'%'});
   requestAnimationFrame(meter);
