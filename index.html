@@ -112,7 +112,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;background:#222
   <button id="play" class="primary" title="Spatie">▶ Afspelen</button>
   <button id="stop" title="Terug naar het begin (Esc)">■ Stop</button>
   <span id="time" style="font-variant-numeric:tabular-nums">0:00 / 0:00</span>
-  <button id="undo" disabled title="Laatste wijziging in blokken, geluid aan/uit of akkoorden terugdraaien (Ctrl+Z)">↶ Ongedaan maken</button>
+  <button id="undo" disabled title="Laatste wijziging in blokken, aan/uit, volume of akkoorden terugdraaien (Ctrl+Z)">↶ Ongedaan maken</button>
   <button id="reset" title="Alle blokken en volumes terug naar het begin">Herstel indeling</button>
   <span style="flex:1"></span>
   <button id="export" title="Het hele nummer als één WAV-bestand">Download nummer</button>
@@ -168,7 +168,7 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 async function openInput(id){
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}}});
-  const c=ctx(); if(src)src.disconnect();
+  const c=ctx(); await c.resume(); if(src)src.disconnect();
   src=c.createMediaStreamSource(stream);
   const split=c.createChannelSplitter(2); src.connect(split);
   analyser=[0,1].map(i=>{const a=c.createAnalyser();a.fftSize=1024;split.connect(a,i);return a});
@@ -219,12 +219,13 @@ let meterOn=false;
 function meter(){
   meterOn=true;
   const d=new Float32Array(1024);
-  ['ml','mr'].forEach((id,i)=>{analyser[i].getFloatTimeDomainData(d);let p=0;for(const v of d)p=Math.max(p,Math.abs(v));$(id).style.width=Math.min(100,Math.sqrt(p)*100)+'%'});
+  const mono=stream.getAudioTracks()[0].getSettings().channelCount===1;
+  ['ml','mr'].forEach((id,i)=>{analyser[mono?0:i].getFloatTimeDomainData(d);let p=0;for(const v of d)p=Math.max(p,Math.abs(v));$(id).style.width=Math.min(100,Math.sqrt(p)*100)+'%'});
   requestAnimationFrame(meter);
 }
 let recTimer=0, chunks=[], recStart=0, recT0=0, clickNodes=[], clickTimer=0;
 async function startRec(){
-  const c=ctx(); stopAll(); chunks=[];
+  const c=ctx(); await c.resume(); stopAll(); chunks=[];
   const push=(l,r)=>{chunks.push([l,r])};
   const useClick=$('click').checked, bpm=clamp(+$('clickbpm').value||122,60,180), beat=60/bpm;
   try{
@@ -698,16 +699,16 @@ addEventListener('keydown',e=>{
 $('helpbtn').onclick=()=>$('help').showModal();
 /* ---------- undo ---------- */
 let history=[];
-const snapshot=()=>JSON.stringify({on,mute,chords});
+const snapshot=()=>JSON.stringify({on,mute,chords,vol});
 function remember(){history.push(snapshot());$('undo').disabled=false}
 async function restore(json){
   const was=JSON.parse(snapshot()),to=JSON.parse(json),dirty=new Set();
-  for(const [id] of TRACKS){if(String(was.on[id])!==String(to.on[id])||(id==='kick'&&was.mute.kick!==to.mute.kick)){dirty.add(id);if(id==='kick')['piano','bass','pad','arp'].forEach(x=>dirty.add(x))}on[id]=to.on[id];mute[id]=to.mute[id];if(playing&&gains[id])gains[id].gain.value=mute[id]?0:vol[id]}
+  for(const [id] of TRACKS){if(String(was.on[id])!==String(to.on[id])||(id==='kick'&&was.mute.kick!==to.mute.kick)){dirty.add(id);if(id==='kick')['piano','bass','pad','arp'].forEach(x=>dirty.add(x))}on[id]=to.on[id];mute[id]=to.mute[id];vol[id]=to.vol[id];if(playing&&gains[id])gains[id].gain.value=mute[id]?0:vol[id]}
   if(JSON.stringify(was.chords)!==JSON.stringify(to.chords)){chords=to.chords;['bass','pad','arp'].forEach(x=>dirty.add(x));drawChords()}
   drawGrid();if(dirty.size)await renderTracks([...dirty]);
 }
 $('undo').onclick=async()=>{const j=history.pop();$('undo').disabled=!history.length;if(j){await restore(j);say('Laatste wijziging teruggedraaid.')}};
-$('reset').onclick=async()=>{remember();const to=JSON.parse(snapshot());for(const t of TRACKS){to.on[t[0]]=t[3].slice();to.mute[t[0]]=false;vol[t[0]]=1;if(playing&&gains[t[0]])gains[t[0]].gain.value=1}await restore(JSON.stringify(to));say('Indeling en volumes staan weer op het begin. Met Ongedaan maken krijg je je blokken terug.')};
+$('reset').onclick=async()=>{remember();const to=JSON.parse(snapshot());for(const t of TRACKS){to.on[t[0]]=t[3].slice();to.mute[t[0]]=false;to.vol[t[0]]=1}await restore(JSON.stringify(to));say('Indeling en volumes staan weer op het begin. Met Ongedaan maken krijg je je eigen indeling en volumes terug.')};
 function drawGrid(){
   const g=$('grid');g.innerHTML='';
   g.style.gridTemplateColumns='190px '+SECTIONS.map(s=>`minmax(0,${s[1]}fr)`).join(' ');
@@ -717,7 +718,8 @@ function drawGrid(){
     const t=document.createElement('div');t.className='tn';t.innerHTML=`<span style="color:${col}">${name}</span><button></button><input type="range" min="0" max="1.6" step="0.01" title="Volume ${name}">`;
     const [m,v]=[t.querySelector('button'),t.querySelector('input')];
     const look=()=>{m.className=mute[id]?'on':'';m.textContent=mute[id]?'uit':'aan';m.title=name+(mute[id]?' staat uit. Klik om aan te zetten':' staat aan. Klik om uit te zetten')};look();v.value=vol[id];
-    v.oninput=()=>{vol[id]=+v.value;if(playing&&!mute[id])gains[id].gain.value=vol[id]};
+    let dragging=false;v.onchange=()=>{dragging=false};
+    v.oninput=()=>{if(!dragging){remember();dragging=true}vol[id]=+v.value;if(playing&&!mute[id])gains[id].gain.value=vol[id]};
     m.onclick=()=>{remember();mute[id]=!mute[id];look();if(playing)gains[id].gain.value=mute[id]?0:vol[id];if(id==='kick')renderTracks(['piano','bass','pad','arp'])};
     g.append(t);
     SECTIONS.forEach((s,i)=>{const b=document.createElement('button');b.className='cell'+(on[id][i]?' on':'');b.style.setProperty('--c',col);b.title=name+' in '+NL[s[0]]+(on[id][i]?': speelt. Klik om uit te zetten':': stil. Klik om aan te zetten');b.setAttribute('aria-pressed',!!on[id][i]);b.dataset.id=id+i;
