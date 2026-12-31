@@ -1,0 +1,91 @@
+PIANO HOUSE STUDIO - lees dit eerst
+
+OPENEN
+  index.html - dubbelklik, of rechtsklik > Openen met > Chrome of Edge.
+  Het is één bestand. Voor de app hoef je niets te installeren, geen account,
+  geen internet.
+
+BESTANDEN ERIN SLEPEN (aanbevolen)
+  Neem je piano op (telefoon, Ableton of een recorder) en sleep het bestand
+  (WAV, MP3, M4A, maximaal 90 seconden) in het grote vlak bovenaan.
+  Werkt met een akoestische en een digitale piano.
+
+OPNAME VERBETEREN
+  Ruis verwijderen      haalt ruis weg (staat vanzelf aan als de app ruis hoort)
+  Helderder geluid      minder dof en rommelig
+  Volume gelijker   zachte en harde noten dichter bij elkaar
+  Vergelijk met "Hoor mijn piano". Bewaar opname bewaart altijd het origineel.
+  Staat je piano iets vals, dan stemt de app de synths mee. MIDI-export niet.
+
+LIVE OPNEMEN (tweede keus)
+  Klap "Of neem hier live op" open. Microfoon op ongeveer 1 meter van de piano,
+  stille kamer, koptelefoon op als je de click gebruikt.
+
+JUNO D6 EENMALIG INSTELLEN
+  1. Installeer de JUNO-D6 USB-driver van roland.com/support.
+  2. Op de Juno: MENU > SYSTEM EDIT > COMMON > USB Driver Select = VENDOR.
+     Druk op WRITE en zet de Juno uit en weer aan.
+  3. Geef de Juno stroom met zijn eigen adapter (DC IN).
+  4. Gebruik een USB-datakabel (niet alleen opladen): poort "USB COMPUTER".
+  5. Windows: Instellingen > Privacy en beveiliging > Microfoon > toegang aan.
+  6. Windows: Instellingen > Systeem > Geluid > Invoer > IN (JUNO-D).
+
+ELKE KEER
+  1. Verbind ingang (klik op Toestaan). Speel: de twee balkjes moeten bewegen.
+  2. Opnemen. Met "Aftellen en metronoom" speel je in de maat (begin op de "1" na vier
+     tikken). Zonder vinkje speel je vrij. Druk op Klaar.
+  3. Controleer akkoorden en aantal maten. Pas aan wat niet klopt.
+  4. Afspelen. Klik op blokken om onderdelen aan of uit te zetten.
+  5. Download nummer voor het hele nummer.
+  De app bewaart niets als je het tabblad sluit of herlaadt:
+  gebruik Bewaar opname of een export.
+
+BLIJFT HET STIL, MAAR WERKT DE JUNO WEL IN ABLETON?
+  - Zet in Windows bij IN (JUNO-D) het Audio-uitvoerformaat op dezelfde
+    samplefrequentie als in Ableton (bijvoorbeeld 48000 Hz).
+  - Sluit Ableton en herlaad de app (F5).
+  - ASIO kan niet in de app: een webpagina kan geen ASIO-driver gebruiken.
+  - Werkt het dan nog niet: neem in Ableton op, exporteer als WAV
+    (Ctrl+Shift+R) en sleep het bestand in de app.
+
+NAAR ABLETON LIVE LITE
+  1. Losse sporen en pak de ZIP uit.
+  2. Zet het tempo op het getal in de bestandsnamen.
+  3. Zet Preferences > Record, Warp & Launch > Auto-Warp Long Samples uit.
+  4. Arrangement View: verwijder lege sporen, sleep alle WAV's naar maat 1 en
+     houd Ctrl ingedrukt bij het loslaten.
+  Er zijn 8 bestanden (Live Lite heeft 8 sporen). Het is audio, geen MIDI.
+  Staan er nog 9 bestanden in je ZIP, dan heb je de oudere versie: laat fx weg.
+
+MIDI (eigen klanken gebruiken)
+  MIDI geeft drums, bass, chords en arp als MIDI, plus je piano als
+  WAV: samen 5 sporen. Zet in Ableton zelf een instrument op elk MIDI-spoor
+  (op drums een Drum Rack), anders hoor je niets. Effecten, filters en het
+  pompen op de kick zitten niet in MIDI.
+
+BESTE RESULTAAT
+  Speel 4 of 8 maten, een akkoord per maat, pianoklank, zonder ritme of drums
+  van de Juno. Een bestand mag maximaal 90 seconden zijn.
+
+KLINKT ER IETS NIET GOED?
+  Te snel, te traag of dubbel tempo  ->  Klank en timing > half / twee keer zo snel
+  Piano klinkt uitgesmeerd           ->  Tempo dicht bij je eigen tempo
+  Timing klinkt onnatuurlijk         ->  "Timing strak trekken" uitzetten
+  5 maten in plaats van 4            ->  typ 4 bij "Jouw frase is"
+
+NIET GECONTROLEERD
+  - Opnemen van je echte Juno in de app is niet bevestigd. Windows en de
+    browser zagen de Juno, maar er kwam eerst geen geluid binnen.
+  - Ik heb getest in Chromium op Linux met een nagebootste ingang en een door
+    mij gemaakte "piano" met eenvoudige akkoorden. Echt spel (pedaal, vrij
+    tempo, rijke akkoorden) is lastiger. Alleen majeur en mineur worden herkend.
+  - Ik kan niet horen. Niveaus, stereobalans en timing zijn gemeten. Of het
+    goed klinkt, of lijkt op Sultan + Shepard, Trilucid of Kiasmos, bepaal jij.
+    De drie stijlen zijn mijn eigen benadering.
+  - De stappen voor Ableton heb ik niet in Ableton zelf uitgeprobeerd.
+  - Ik heb de demovideo's van Ableton niet bekeken, wel de officiële pagina's
+    gelezen.
+
+WAT DIT NIET IS
+  Geen volledige Ableton: geen plugins, MIDI bewerken, handmatig warpen of
+  projecten opslaan.

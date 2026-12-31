@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Piano House Studio</title>
 <style>
 :root{--bg:#0f1115;--card:#171a21;--line:#272c37;--ink:#e9ecf2;--dim:#8d95a5;--acc:#ffb454;--acc2:#6fd3c7;--bad:#ff6b6b}
@@ -41,61 +41,96 @@ canvas{width:100%;height:84px;display:block;background:#0b0d11;border-radius:8px
 #open strong{display:block;font-size:19px;color:var(--acc)}#open span{color:var(--dim)}
 details{margin-top:12px}summary{cursor:pointer;color:var(--dim)}details .row{margin-top:10px}
 .hint{color:var(--dim);font-size:12.5px;margin:8px 0 0}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}header h1{margin:0;flex:1}
+ol.steps{display:flex;gap:6px;list-style:none;margin:0;padding:0;color:var(--dim);font-size:12.5px}
+ol.steps li{padding:4px 10px;border:1px solid var(--line);border-radius:20px}
+ol.steps li.now{border-color:var(--acc);color:var(--ink)}ol.steps li.done::before{content:"✓ ";color:var(--acc2)}
+#status.err{background:#3a1d20;border:1px solid #7a3338;border-radius:8px;padding:10px 12px;color:#ffd5d5}
+#prog{width:100%;height:6px;accent-color:var(--acc);margin-top:8px}
+body.busy #open,body.busy #live,body.busy #s2,body.busy #s3{opacity:.45;pointer-events:none}
+.field{display:inline-flex;align-items:center;gap:6px}
+#rectime{color:var(--bad);font-weight:700;font-variant-numeric:tabular-nums}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:560px;padding:20px 24px}
+dialog::backdrop{background:#000a}dialog h3{margin:14px 0 4px;font-size:14px}dialog ul{margin:0;padding-left:18px}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;background:#222733}
+.tn span{width:62px}.tn button{width:34px}.tn input{width:64px}
+.hd.now{background:#2b3140;color:var(--ink);font-weight:600}
 </style></head><body><main>
-<h1>Piano House Studio</h1>
+<header><h1>Piano House Studio</h1>
+ <ol class="steps"><li id="st1" class="now">1 · Piano toevoegen</li><li id="st2">2 · Bijstellen</li><li id="st3">3 · Luisteren en bewaren</li></ol>
+ <button id="helpbtn" title="Uitleg en sneltoetsen (toets ?)">? Help</button>
+</header>
 
-<section id="s1"><h2><b>1</b>ADD YOUR PIANO</h2>
- <button id="open"><strong>Drop your piano recording here</strong><span>Acoustic or digital piano · WAV, MP3 or M4A (phone, Ableton, any recorder) · or click to choose</span></button>
+<section id="s1"><h2><b>1</b>PIANO TOEVOEGEN</h2>
+ <button id="open"><strong>Sleep je piano-opname hierheen</strong><span>Akoestisch of digitaal · WAV, MP3 of M4A · maximaal 90 seconden · of klik om te kiezen</span></button>
  <input type="file" id="file" accept="audio/*,.m4a" hidden>
- <details id="live"><summary>Or record live here (microphone for an acoustic piano, or the Juno over USB)</summary>
+ <details id="live"><summary>Of neem hier live op (microfoon, of de Juno via USB)</summary>
   <div class="row">
-   <button id="connect">Connect input</button>
-   <select id="devices" hidden></select>
-   <div id="meters" hidden><div class="meter"><i id="ml"></i></div><div class="meter" style="margin-top:3px"><i id="mr"></i></div></div>
-   <button id="record" disabled>● Record</button>
-   <label><input type="checkbox" id="click"> Click + count-in at <input type="number" id="clickbpm" value="122" min="60" max="180"> BPM</label>
+   <button id="connect">Verbind ingang</button>
+   <select id="devices" hidden title="Geluidsingang"></select>
+   <div id="meters" hidden title="Niveau links en rechts: beweegt als er geluid binnenkomt"><div class="meter"><i id="ml"></i></div><div class="meter" style="margin-top:3px"><i id="mr"></i></div></div>
+   <button id="record" disabled title="Eerst een ingang verbinden (sneltoets R)">● Opnemen</button>
+   <button id="cancel" hidden title="Stoppen en deze opname weggooien (Esc)">Annuleren</button>
+   <span id="rectime"></span>
+   <label><input type="checkbox" id="click"> Aftellen en metronoom op <input type="number" id="clickbpm" value="122" min="60" max="180"> BPM</label>
   </div>
-  <p class="hint">Acoustic piano: put the laptop or mic about 1 metre from the piano, keep the room quiet, and wear headphones if you use the click.</p>
+  <p class="hint">Akoestische piano: microfoon op ongeveer 1 meter, stille kamer, en een koptelefoon op als je de metronoom gebruikt.</p>
  </details>
- <div id="status">Start by dropping in a recording of one phrase (4 or 8 bars).</div>
+ <progress id="prog" max="1" value="0" hidden></progress>
+ <div id="status" role="status" aria-live="polite">Begin met een opname van één frase van 4 of 8 maten.</div>
 </section>
 
-<section id="s2" class="off"><h2><b>2</b>SHAPE IT</h2>
+<section id="s2" class="off"><h2><b>2</b>BIJSTELLEN <span id="takename" class="hint" style="margin-left:8px"></span></h2>
  <div class="row">
-  <label>Style <select id="style"><option value="warm">Warm melodic</option><option value="deep">Deep &amp; minimal</option><option value="bright">Bright &amp; uplifting</option></select></label>
-  <label>Song tempo <input type="number" id="bpm" min="100" max="132"> BPM</label>
-  <label>Your phrase is <input type="number" id="bars" min="1" max="32"> bars</label>
-  <button id="half" title="The phrase was read twice too fast">½ speed</button>
-  <button id="double" title="The phrase was read twice too slow">2× speed</button>
-  <label><input type="checkbox" id="tighten" checked> Tighten my timing</label>
-  <button id="audition">▶ Hear my loop</button>
-  <button id="savetake">Save raw take</button>
+  <label class="field" title="Bepaalt het drumpatroon, de bas en de klank van de synths">Stijl <select id="style"><option value="warm">Warm en melodisch</option><option value="deep">Diep en minimaal</option><option value="bright">Helder en opzwepend</option></select></label>
+  <label class="field" title="Snelheid van het nummer in tellen per minuut">Tempo <input type="number" id="bpm" min="100" max="132"> BPM</label>
+  <label class="field" title="Hoeveel maten jouw stukje duurt. Meestal 4 of 8">Jouw frase is <input type="number" id="bars" min="1" max="32"> maten</label>
+  <button id="audition" title="Alleen je eigen piano, herhaald">▶ Hoor mijn piano</button>
+  <button id="savetake" title="Bewaart de onbewerkte opname als WAV">Bewaar opname</button>
  </div>
- <div class="row" style="margin-top:10px"><label>Improve the recording:</label>
-  <label><input type="checkbox" id="denoise"> Remove noise</label>
-  <label><input type="checkbox" id="tone"> Clearer tone</label>
-  <label><input type="checkbox" id="even"> Even out volume</label>
-  <label class="hint" style="margin:0">Use “Hear my loop” to compare.</label>
- </div>
- <canvas id="wave"></canvas>
+ <details id="more"><summary>Klank en timing <span id="moreinfo"></span></summary>
+  <div class="row">
+   <label title="Zet noten die net naast de tel vallen op de tel"><input type="checkbox" id="tighten" checked> Timing strak trekken</label>
+   <label title="Haalt ruis en brom weg"><input type="checkbox" id="denoise"> Ruis verwijderen</label>
+   <label title="Minder dof en rommelig"><input type="checkbox" id="tone"> Helderder geluid</label>
+   <label title="Zachte en harde noten dichter bij elkaar"><input type="checkbox" id="even"> Volume gelijker</label>
+   <button id="half" title="Gebruik dit als je piano gehaast klinkt">Frase half zo snel</button>
+   <button id="double" title="Gebruik dit als je piano traag en uitgerekt klinkt">Frase twee keer zo snel</button>
+  </div>
+ </details>
+ <canvas id="wave" title="Jouw piano in de maat: felle lijnen zijn maten, vage lijnen tellen"></canvas>
  <div class="row" style="margin-top:10px"><label id="keyinfo"></label></div>
  <div class="chords" id="chords"></div>
- <p class="hint">One chord per bar of your phrase. Bass, pad and arp follow these, so change any that sound wrong.</p>
+ <p class="hint">Eén akkoord per maat. Bas, pad en arp volgen deze, dus verander wat niet goed klinkt (m = mineur).</p>
 </section>
 
-<section id="s3" class="off"><h2><b>3</b>YOUR SONG</h2>
+<section id="s3" class="off"><h2><b>3</b>LUISTEREN EN BEWAREN</h2>
  <div class="row">
-  <button id="play" class="primary">▶ Play song</button>
+  <button id="play" class="primary" title="Spatie">▶ Afspelen</button>
+  <button id="stop" title="Terug naar het begin (Esc)">■ Stop</button>
   <span id="time" style="font-variant-numeric:tabular-nums">0:00 / 0:00</span>
+  <button id="undo" disabled title="Laatste wijziging in blokken, geluid aan/uit of akkoorden terugdraaien (Ctrl+Z)">↶ Ongedaan maken</button>
+  <button id="reset" title="Alle blokken en volumes terug naar het begin">Herstel indeling</button>
   <span style="flex:1"></span>
-  <button id="export">Export song (WAV)</button>
-  <button id="stems">Export stems for Ableton (ZIP)</button>
-  <button id="midi">Export MIDI (ZIP)</button>
+  <button id="export" title="Het hele nummer als één WAV-bestand">Download nummer</button>
+  <button id="stems" title="Elk instrument als apart audiobestand, voor Ableton">Losse sporen</button>
+  <button id="midi" title="Drums, bas, akkoorden en arp als MIDI, piano als audio">MIDI</button>
  </div>
  <div class="grid" id="grid"></div>
- <p class="hint">Click a block to switch a part on or off. Click a section name to jump there. Space = play / stop.</p>
+ <p class="hint">Gekleurd blok = dit instrument speelt in dat deel. Klik om te wisselen. Klik op de naam van een deel om daar te beginnen.</p>
 </section>
 </main>
+
+<dialog id="help">
+ <h2>ZO WERKT HET</h2>
+ <ul><li>Sleep een opname van één pianofrase in het grote vlak.</li><li>Controleer het aantal maten en de akkoorden.</li><li>Luister, zet blokken aan of uit, en download.</li></ul>
+ <h3>Sneltoetsen</h3>
+ <p><kbd>Spatie</kbd> afspelen / pauze · <kbd>Esc</kbd> stop of annuleer · <kbd>Ctrl</kbd>+<kbd>Z</kbd> ongedaan maken · <kbd>R</kbd> opnemen · <kbd>?</kbd> deze uitleg</p>
+ <h3>Als iets niet klopt</h3>
+ <ul><li>5 maten in plaats van 4: typ 4 bij “Jouw frase is”.</li><li>Piano klinkt gehaast of traag: open “Klank en timing”.</li><li>Geen geluid van de Juno in de browser: neem op in Ableton, exporteer als WAV en sleep die hierheen.</li></ul>
+ <form method="dialog" style="margin-top:16px;text-align:right"><button class="primary">Sluiten</button></form>
+</dialog>
 <script>
 "use strict";
 const SR=48000, $=id=>document.getElementById(id);
@@ -105,9 +140,9 @@ const TRACKS=[ // id, name, colour, sections on, default level
  ['piano','Piano','#ffb454',[1,1,1,1,1,1]],
  ['kick','Kick','#ff7a7a',[0,1,1,0,1,1]],
  ['clap','Clap','#e58bd0',[0,0,1,0,1,0]],
- ['hats','Hats','#c9a7ff',[0,1,1,0,1,1]],
- ['perc','Perc','#8fa8ff',[0,0,1,0,1,0]],
- ['bass','Bass','#6fd3c7',[0,0,1,0,1,1]],
+ ['hats','Hihats','#c9a7ff',[0,1,1,0,1,1]],
+ ['perc','Percussie','#8fa8ff',[0,0,1,0,1,0]],
+ ['bass','Bas','#6fd3c7',[0,0,1,0,1,1]],
  ['pad','Pad','#7fd08a',[1,1,1,1,1,1]],
  ['arp','Arp','#d9d36b',[0,1,0,1,1,0]],
  ['fx','Riser','#9aa3b5',[0,1,0,1,0,0]]];
@@ -117,8 +152,13 @@ const on=Object.fromEntries(TRACKS.map(t=>[t[0],t[3].slice()])), vol={}, mute={}
 TRACKS.forEach(t=>{vol[t[0]]=1;mute[t[0]]=false});
 
 const say=(m,err)=>{$('status').textContent=m;$('status').className=err?'err':''};
+const NL={Intro:'Intro',Build:'Opbouw',Drop:'Drop',Break:'Rustpunt','Drop 2':'Drop 2',Outro:'Einde'};
+const unsaved=()=>take&&take.name==='your recording'&&!take.saved;
+const mayReplace=()=>!unsaved()||confirm('Je huidige opname is nog niet bewaard en gaat verloren. Doorgaan?');
+function busy(b){document.body.classList.toggle('busy',b);$('prog').hidden=!b}
+function steps(n){[1,2,3].forEach(i=>$('st'+i).className=i<n?'done':i===n?'now':'')}
 const ctx=()=>{ac=ac||new AudioContext({sampleRate:SR});if(ac.state==='suspended')ac.resume();return ac};
-addEventListener('unhandledrejection',e=>say('Something went wrong: '+(e.reason&&e.reason.message||e.reason),true));
+addEventListener('unhandledrejection',e=>(busy(false),say('Er ging iets mis. Herlaad de pagina (F5) en probeer het opnieuw. (Technisch: '+(e.reason&&e.reason.message||e.reason)+')',true)));
 const tick=()=>new Promise(r=>setTimeout(r,20));
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 
@@ -143,17 +183,17 @@ $('connect').onclick=async()=>{
     const using=stream.getAudioTracks()[0].label||'the default input';
     if(!list.length){sel.add(new Option(using,''));juno=/juno|roland/i.test(using)}
     sel.hidden=false;$('meters').hidden=false;$('record').disabled=false;meter();
-    say(juno?'Juno connected. Play a few notes (the bars should move), then press Record.'
-            :'Listening to “'+using+'”. Play a few notes (the bars should move), then press Record. For the Juno, choose it as input in Windows and reload.');
-  }catch(e){say('Could not open an audio input: '+e.message+'. Allow the microphone permission in the browser and in Windows Settings › Privacy › Microphone.',true)}
+    say(juno?'Juno verbonden. Speel een paar noten (de balkjes moeten bewegen) en druk op Opnemen.'
+            :'Ik luister naar “'+using+'”. Speel een paar noten (de balkjes moeten bewegen) en druk op Opnemen. Wil je de Juno: kies die in Windows als invoer en herlaad de pagina.');
+  }catch(e){say('Ik kan geen geluidsingang openen. Klik op Toestaan als de browser om de microfoon vraagt, en zet in Windows: Instellingen › Privacy › Microfoon aan. (Technisch: '+e.message+')',true)}
 };
-$('devices').onchange=async e=>{try{await openInput(e.target.value);say('Listening to: '+e.target.selectedOptions[0].text)}catch(err){say(err.message,true)}};
+$('devices').onchange=async e=>{try{await openInput(e.target.value);say('Ik luister nu naar: '+e.target.selectedOptions[0].text)}catch(err){say(err.message,true)}};
 function meter(){
   const d=new Float32Array(1024);
   ['ml','mr'].forEach((id,i)=>{analyser[i].getFloatTimeDomainData(d);let p=0;for(const v of d)p=Math.max(p,Math.abs(v));$(id).style.width=Math.min(100,Math.sqrt(p)*100)+'%'});
   requestAnimationFrame(meter);
 }
-let chunks=[], recStart=0, recT0=0, clickNodes=[], clickTimer=0;
+let recTimer=0, chunks=[], recStart=0, recT0=0, clickNodes=[], clickTimer=0;
 async function startRec(){
   const c=ctx(); stopAll(); chunks=[];
   const push=(l,r)=>{chunks.push([l,r])};
@@ -170,20 +210,24 @@ async function startRec(){
   src.connect(recNode); recNode.connect(c.destination); // outputs silence
   recording={useClick,bpm}; recStart=c.currentTime+.1+(useClick?4*beat:0);
   if(useClick){let n=-4;const sched=()=>{while(recStart+n*beat<c.currentTime+.3){const t=Math.max(c.currentTime,recStart+n*beat);const o=c.createOscillator(),g=c.createGain();o.frequency.value=(((n%4)+4)%4===0)?1600:1100;g.gain.setValueAtTime(n<0?.3:.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.06);clickNodes.push(o);n++}};sched();clickTimer=setInterval(sched,50)}
-  $('record').textContent='■ Stop';$('record').className='rec';
-  say(useClick?'Count-in… start playing on the next “one”.':'Recording. Play your phrase (4 or 8 bars works best), then press Stop.');
+  $('record').textContent='■ Klaar';$('record').className='rec';$('cancel').hidden=false;$('open').disabled=$('connect').disabled=true;
+  const t0=Date.now();recTimer=setInterval(()=>{const left=recStart-c.currentTime;$('rectime').textContent=left>0?'Aftellen…':'● '+fmt((Date.now()-t0)/1000-(useClick?4*beat:0))},200);
+  say(useClick?'Vier tikken aftellen, begin daarna op de “1”. Druk op Klaar als je frase af is.':'Opname loopt. Speel je frase (4 of 8 maten werkt het best) en druk op Klaar.');
 }
-function stopRec(){
+function stopRec(discard){
+  clearInterval(recTimer);$('rectime').textContent='';$('cancel').hidden=true;$('open').disabled=$('connect').disabled=false;
   clearInterval(clickTimer);clickNodes.forEach(o=>{try{o.stop()}catch(e){}});clickNodes=[];
   src.disconnect(recNode);recNode.disconnect();if(recNode.port)recNode.port.onmessage=null;else recNode.onaudioprocess=null;
-  const info=recording;recording=false;$('record').textContent='● Record';$('record').className='';
+  const info=recording;recording=false;$('record').textContent='● Opnemen';$('record').className='';
+  if(discard)return say('Opname geannuleerd. Je vorige opname is er nog.');
   const n=chunks.reduce((s,c)=>s+c[0].length,0),L=new Float32Array(n),R=new Float32Array(n);let p=0;
   for(const [l,r] of chunks){L.set(l,p);R.set(r,p);p+=l.length}
   let skip=0;
   if(info.useClick)skip=clamp(Math.round((recStart+(ac.outputLatency||0)-recT0-.12)*SR),0,n);
   useTake(L.subarray(skip),R.subarray(skip),info.useClick?{bpm:info.bpm,down:.12}:null,'your recording');
 }
-$('record').onclick=()=>recording?stopRec():startRec();
+$('record').onclick=()=>{if(recording)stopRec();else if(mayReplace())startRec()};
+$('cancel').onclick=()=>stopRec(true);
 
 /* ---------- files ---------- */
 $('open').onclick=()=>$('file').click();
@@ -192,11 +236,12 @@ addEventListener('dragover',e=>{e.preventDefault();$('s1').classList.add('drop')
 addEventListener('dragleave',()=>$('s1').classList.remove('drop'));
 addEventListener('drop',e=>{e.preventDefault();$('s1').classList.remove('drop');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])});
 async function loadFile(f){
-  try{say('Reading '+f.name+'…');stopAll();
+  if(recording||document.body.classList.contains('busy')||!mayReplace())return;
+  try{say(f.name+' wordt gelezen…');stopAll();
     const b=await ctx().decodeAudioData(await f.arrayBuffer());
-    if(b.duration>90)throw new Error('it is longer than 90 seconds; trim it to one phrase');
+    if(b.duration>90)throw new Error('long');
     useTake(b.getChannelData(0),b.getChannelData(b.numberOfChannels>1?1:0),null,f.name);
-  }catch(e){say('Could not use that file: '+e.message,true)}
+  }catch(e){say(e.message==='long'?f.name+' is langer dan 90 seconden. Knip er één frase uit (4 of 8 maten) en probeer opnieuw.':'Ik kan '+f.name+' niet lezen. Gebruik een WAV-, MP3- of M4A-bestand met geluid.',true)}
 }
 
 /* ---------- improve the recording ---------- */
@@ -293,7 +338,7 @@ function estimateTempo(on){
 function useTake(l,r,click,name){
   let pl=0,pr=0;for(let i=0;i<l.length;i++){pl=Math.max(pl,Math.abs(l[i]));pr=Math.max(pr,Math.abs(r[i]))}
   const peak=Math.max(pl,pr);
-  if(peak<.01)return say('That was silent. Check the meters move when you play, and that the right input is selected.',true);
+  if(peak<.01)return say('Het bleef stil. Kijk of de balkjes bewegen als je speelt en of de juiste ingang gekozen is. Lukt het niet: sleep een opname in het grote vlak.',true);
   const L=new Float32Array(l),R=new Float32Array(r);
   if(pr<peak*.1)R.set(L);else if(pl<peak*.1)L.set(R); // one-sided cable or mono
   const raw=new Float32Array(L.length);for(let i=0;i<L.length;i++)raw[i]=(L[i]+R[i])/2;
@@ -301,7 +346,7 @@ function useTake(l,r,click,name){
   const prev=take;take={rawL:L,rawR:R};improve();
   const mono=new Float32Array(L.length);for(let i=0;i<L.length;i++)mono[i]=(take.L[i]+take.R[i])/2;
   const ons=findOnsets(mono),improved=take;take=prev;
-  if(!ons.length)return say('I could not find any notes in that. Try again a bit louder.',true);
+  if(!ons.length)return say('Ik hoor geen losse noten. Speel iets luider of dichter bij de microfoon en probeer opnieuw.',true);
   let start=Math.max(0,ons[0].t),bpm;
   if(click){bpm=click.bpm;if(Math.abs(ons[0].t-click.down)>.2)start=click.down}
   else bpm=ons.length>3?estimateTempo(ons):90;
@@ -313,6 +358,7 @@ function useTake(l,r,click,name){
   $('bpm').value=Math.round(clamp(src,118,126));
   if(click)$('bpm').value=Math.round(clamp(src,100,132));
   $('bars').value=take.bars;
+  history=[];$('undo').disabled=true;
   rebuild(true);
 }
 
@@ -417,12 +463,14 @@ function analyseHarmony(){
 }
 function drawChords(){
   const el=$('chords');el.innerHTML='';
-  chords.forEach((ch,i)=>{const s=document.createElement('select');s.title='Bar '+(i+1);
+  chords.forEach((ch,i)=>{const s=document.createElement('select');s.title='Akkoord in maat '+(i+1);
     for(const q of ['','m'])NAMES.forEach((n,r)=>s.add(new Option(n+q,r+':'+q)));
     s.value=ch.root+':'+ch.q;
-    s.onchange=async()=>{const [r,q]=s.value.split(':');chords[i]={root:+r,q};await renderTracks(['bass','pad','arp'])};
+    s.onchange=async()=>{remember();const [r,q]=s.value.split(':');chords[i]={root:+r,q};await renderTracks(['bass','pad','arp'])};
     el.append(s)});
-  $('keyinfo').textContent=`Key: ${NAMES[loop.key.t]} ${loop.key.mode} · your phrase was read at ${take.src.toFixed(0)} BPM, playing at ${loop.bpm} BPM`+(TUNE!==1?` · your piano is ${Math.abs(take.cents).toFixed(0)} cents ${take.cents>0?'sharp':'flat'}, the synths are tuned to match`:'');
+  $('keyinfo').textContent=`Toonsoort: ${NAMES[loop.key.t]} ${loop.key.mode==='major'?'majeur':'mineur'} · jouw frase ≈ ${take.src.toFixed(0)} BPM, nummer op ${loop.bpm} BPM`+(TUNE!==1?` · je piano staat iets te ${take.cents>0?'hoog':'laag'} gestemd, de synths doen mee`:'');
+  $('takename').textContent=take.name==='your recording'?'Je live opname':take.name;
+  $('moreinfo').textContent=$('denoise').checked?'(ruisverwijdering staat aan)':'';
 }
 function drawWave(){
   const c=$('wave'),g=c.getContext('2d');c.width=c.clientWidth*devicePixelRatio;c.height=84*devicePixelRatio;
@@ -547,17 +595,17 @@ let chain=Promise.resolve();
 function renderTracks(ids){ // one render at a time
   return chain=chain.then(async()=>{
     const was=playing?position():null; if(playing)stopAll();
-    $('s3').classList.add('off');
+    $('s3').classList.add('off');busy(true);$('prog').value=0;
     let done=0;const queue=ids.slice(),workers=clamp((navigator.hardwareConcurrency||4)-1,1,4);
-    await Promise.all(Array.from({length:workers},async()=>{while(queue.length){const id=queue.shift();say(`Building your song… ${done}/${ids.length} parts`);await tick();stems[id]=await renderTrack(id);done++}}));
-    $('s3').classList.remove('off');drawGrid();
-    say(`Song ready from ${take.name}. Press Play.`);
+    await Promise.all(Array.from({length:workers},async()=>{while(queue.length){const id=queue.shift();say(`Je nummer wordt gebouwd… ${done} van ${ids.length} instrumenten klaar`);$('prog').value=done/ids.length;await tick();stems[id]=await renderTrack(id);done++;$('prog').value=done/ids.length;say(`Je nummer wordt gebouwd… ${done} van ${ids.length} instrumenten klaar`)}}));
+    $('s3').classList.remove('off');busy(false);steps(3);drawGrid();
+    say('Je nummer is klaar. Druk op Afspelen of op de spatiebalk.');
     if(was!==null)play(was);
-  }).catch(e=>{say('Something failed while building: '+e.message,true);console.error(e)});
+  }).catch(e=>{busy(false);say('Het bouwen is mislukt. Kies een andere stijl of sleep je opname opnieuw in het vlak. Sluit zo nodig andere tabbladen. (Technisch: '+e.message+')',true);console.error(e)});
 }
 async function rebuild(newChords){
   if(!take)return;
-  stopAll();say('Fitting your phrase to the beat…');$('s2').classList.add('off');$('s3').classList.add('off');await tick();
+  stopAll();busy(true);$('prog').removeAttribute('value');steps(2);say('Je frase wordt in de maat gezet…');$('s2').classList.add('off');$('s3').classList.add('off');await tick();
   const bpm=clamp(Math.round(+$('bpm').value)||122,100,132),bars=clamp(Math.round(+$('bars').value)||4,1,32);
   $('bpm').value=bpm;$('bars').value=bars;
   const old=loop;loop=makeLoop(bpm,bars);
@@ -566,7 +614,7 @@ async function rebuild(newChords){
   await renderTracks(TRACKS.map(t=>t[0]));
 }
 $('bpm').onchange=$('bars').onchange=$('tighten').onchange=()=>rebuild(true);
-$('denoise').onchange=$('tone').onchange=$('even').onchange=async()=>{if(!take)return;stopAll();say('Improving the recording…');$('s2').classList.add('off');await tick();improve();await rebuild(false)};
+$('denoise').onchange=$('tone').onchange=$('even').onchange=async()=>{if(!take)return;stopAll();busy(true);say('De opname wordt verbeterd…');$('s2').classList.add('off');await tick();improve();await rebuild(false)};
 $('style').onchange=()=>{if(!take)return;const b=STYLES[$('style').value].bpm;if(Math.abs(b-take.src)/take.src<.04||!take.click&&Math.abs($('bpm').value-take.src)>1)$('bpm').value=b;rebuild(false)};
 function rescale(k){take.src*=k;$('bars').value=clamp(Math.round(take.bars*=k),1,32);take.bars=+$('bars').value;rebuild(true)}
 $('half').onclick=()=>rescale(.5);$('double').onclick=()=>rescale(2);
@@ -582,14 +630,18 @@ function master(c){
   for(let i=0;i<2049;i++){const x=i/1024-1,a=Math.abs(x);curve[i]=Math.sign(x)*(a<.7?a:.7+.27*Math.tanh((a-.7)/.27))}
   clip.curve=curve;inp.connect(comp).connect(clip).connect(c.destination);return inp;
 }
+function halt(){if(playing){nodes.forEach(n=>n.stop());nodes=[];playing=false}$('play').textContent='▶ Afspelen'}
+function pause(){offset=position();halt()}
 function play(from){
   stopAll();const c=ctx(),m=master(c),t=c.currentTime+.05;
   gains={};nodes=TRACKS.map(([id])=>{const s=c.createBufferSource(),g=c.createGain();s.buffer=stems[id];g.gain.value=mute[id]?0:vol[id];s.connect(g).connect(m);gains[id]=g;s.start(t,from);return s});
-  startAt=t-from;playing=true;$('play').textContent='■ Stop';frame();
+  startAt=t-from;playing=true;$('play').textContent='❚❚ Pauze';frame();
 }
 function stopAll(){
-  if(playing){offset=0;nodes.forEach(n=>n.stop());nodes=[];playing=false;$('play').textContent='▶ Play song';$('head')&&($('head').style.display='none')}
-  if(audition){audition.stop();audition=null;$('audition').textContent='▶ Hear my loop'}
+  halt();offset=0;
+  if($('head')){$('head').style.display='none';document.querySelectorAll('.hd.now').forEach(e=>e.classList.remove('now'))}
+  if(loop)$('time').textContent='0:00 / '+fmt(songLen());
+  if(audition){audition.stop();audition=null;$('audition').textContent='▶ Hoor mijn piano'}
 }
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function frame(){
@@ -598,25 +650,49 @@ function frame(){
   $('time').textContent=fmt(p)+' / '+fmt(songLen());
   const g=$('grid'),first=g.querySelector('.hd'),x0=first.offsetLeft,w=g.clientWidth-x0,h=$('head');
   h.style.display='block';h.style.left=x0+Math.min(1,p/songLen())*w+'px';
+  let at=0,cur=0;SECTIONS.forEach(([,n],i)=>{if(p>=at*240/loop.bpm)cur=i;at+=n});g.querySelectorAll('.hd').forEach((e,i)=>e.classList.toggle('now',i===cur));
   requestAnimationFrame(frame);
 }
-$('play').onclick=()=>playing?stopAll():play(0);
-$('audition').onclick=()=>{if(audition)return stopAll();stopAll();const c=ctx(),n=Math.round(loop.len*SR);audition=c.createBufferSource();audition.buffer=loop.buf;audition.loop=true;audition.loopEnd=n/SR;audition.connect(c.destination);audition.start();$('audition').textContent='■ Stop loop'};
-addEventListener('keydown',e=>{if(e.code==='Space'&&stems.piano&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();if(!recording)$('play').click()}});
+$('play').onclick=()=>playing?pause():play(offset<songLen()?offset:0);
+$('stop').onclick=stopAll;
+$('audition').onclick=()=>{if(audition)return stopAll();stopAll();const c=ctx(),n=Math.round(loop.len*SR);audition=c.createBufferSource();audition.buffer=loop.buf;audition.loop=true;audition.loopEnd=n/SR;audition.connect(c.destination);audition.start();$('audition').textContent='■ Stop mijn piano'};
+addEventListener('keydown',e=>{
+  if($('help').open)return;
+  const typing=/INPUT|SELECT/.test(e.target.tagName)&&e.target.type!=='range'&&e.target.type!=='checkbox',ready=stems.piano&&!document.body.classList.contains('busy');
+  if(e.code==='Escape'){if(recording)stopRec(true);else stopAll()}
+  else if(typing)return;
+  else if(e.code==='Space'){e.preventDefault();if(!recording&&ready)$('play').click()}
+  else if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();if(ready)$('undo').click()}
+  else if(e.key==='?')$('help').showModal();
+  else if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!$('record').disabled&&$('live').open)$('record').click();
+});
+$('helpbtn').onclick=()=>$('help').showModal();
+/* ---------- undo ---------- */
+let history=[];
+const snapshot=()=>JSON.stringify({on,mute,chords});
+function remember(){history.push(snapshot());$('undo').disabled=false}
+async function restore(json){
+  const was=JSON.parse(snapshot()),to=JSON.parse(json),dirty=new Set();
+  for(const [id] of TRACKS){if(String(was.on[id])!==String(to.on[id])||(id==='kick'&&was.mute.kick!==to.mute.kick)){dirty.add(id);if(id==='kick')['piano','bass','pad','arp'].forEach(x=>dirty.add(x))}on[id]=to.on[id];mute[id]=to.mute[id];if(playing&&gains[id])gains[id].gain.value=mute[id]?0:vol[id]}
+  if(JSON.stringify(was.chords)!==JSON.stringify(to.chords)){chords=to.chords;['bass','pad','arp'].forEach(x=>dirty.add(x));drawChords()}
+  drawGrid();if(dirty.size)await renderTracks([...dirty]);
+}
+$('undo').onclick=async()=>{const j=history.pop();$('undo').disabled=!history.length;if(j){await restore(j);say('Laatste wijziging teruggedraaid.')}};
+$('reset').onclick=async()=>{remember();const to=JSON.parse(snapshot());for(const t of TRACKS){to.on[t[0]]=t[3].slice();to.mute[t[0]]=false;vol[t[0]]=1;if(playing&&gains[t[0]])gains[t[0]].gain.value=1}await restore(JSON.stringify(to));say('Indeling en volumes staan weer op het begin. Met Ongedaan maken krijg je je blokken terug.')};
 function drawGrid(){
   const g=$('grid');g.innerHTML='';
   g.style.gridTemplateColumns='190px '+SECTIONS.map(s=>`minmax(0,${s[1]}fr)`).join(' ');
   g.append(document.createElement('div'));
-  let bar=0;SECTIONS.forEach(([n,len])=>{const d=document.createElement('div');d.className='hd';d.textContent=n+' · '+len;const at=bar*240/loop.bpm;d.onclick=()=>play(at);g.append(d);bar+=len});
+  let bar=0;SECTIONS.forEach(([n,len])=>{const d=document.createElement('div');d.className='hd';d.textContent=NL[n]+' · '+len;d.title='Speel vanaf '+NL[n]+' ('+len+' maten)';const at=bar*240/loop.bpm;d.onclick=()=>play(at);g.append(d);bar+=len});
   for(const [id,name,col] of TRACKS){
-    const t=document.createElement('div');t.className='tn';t.innerHTML=`<span style="color:${col}">${name}</span><button title="Mute">M</button><input type="range" min="0" max="1.6" step="0.01" title="${name} volume">`;
+    const t=document.createElement('div');t.className='tn';t.innerHTML=`<span style="color:${col}">${name}</span><button></button><input type="range" min="0" max="1.6" step="0.01" title="Volume ${name}">`;
     const [m,v]=[t.querySelector('button'),t.querySelector('input')];
-    m.className=mute[id]?'on':'';v.value=vol[id];
+    const look=()=>{m.className=mute[id]?'on':'';m.textContent=mute[id]?'uit':'aan';m.title=name+(mute[id]?' staat uit. Klik om aan te zetten':' staat aan. Klik om uit te zetten')};look();v.value=vol[id];
     v.oninput=()=>{vol[id]=+v.value;if(playing&&!mute[id])gains[id].gain.value=vol[id]};
-    m.onclick=()=>{mute[id]=!mute[id];m.className=mute[id]?'on':'';if(playing)gains[id].gain.value=mute[id]?0:vol[id];if(id==='kick')renderTracks(['piano','bass','pad','arp'])};
+    m.onclick=()=>{remember();mute[id]=!mute[id];look();if(playing)gains[id].gain.value=mute[id]?0:vol[id];if(id==='kick')renderTracks(['piano','bass','pad','arp'])};
     g.append(t);
-    SECTIONS.forEach((s,i)=>{const b=document.createElement('button');b.className='cell'+(on[id][i]?' on':'');b.style.setProperty('--c',col);b.title=name+' in '+s[0];b.dataset.id=id+i;
-      b.onclick=()=>{on[id][i]^=1;b.classList.toggle('on');renderTracks(id==='kick'?['kick','piano','bass','pad','arp']:[id])};g.append(b)});
+    SECTIONS.forEach((s,i)=>{const b=document.createElement('button');b.className='cell'+(on[id][i]?' on':'');b.style.setProperty('--c',col);b.title=name+' in '+NL[s[0]]+(on[id][i]?': speelt. Klik om uit te zetten':': stil. Klik om aan te zetten');b.setAttribute('aria-pressed',!!on[id][i]);b.dataset.id=id+i;
+      b.onclick=()=>{remember();on[id][i]^=1;b.classList.toggle('on');renderTracks(id==='kick'?['kick','piano','bass','pad','arp']:[id])};g.append(b)});
   }
   const h=document.createElement('div');h.id='head';g.append(h);
   $('time').textContent='0:00 / '+fmt(songLen());
@@ -632,11 +708,11 @@ function wav(chs,gain=1){
 const chansOf=b=>Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i));
 function download(data,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 $('export').onclick=async()=>{
-  say('Mixing down…');await chain;
+  say('Je nummer wordt gemixt…');await chain;
   const c=new OfflineAudioContext(2,stems.piano.length,SR),m=master(c);
   for(const [id] of TRACKS){const s=c.createBufferSource(),g=c.createGain();s.buffer=stems[id];g.gain.value=mute[id]?0:vol[id];s.connect(g).connect(m);s.start()}
   const b=await c.startRendering();let pk=0;for(const d of chansOf(b))for(const x of d)pk=Math.max(pk,Math.abs(x));
-  download(wav(chansOf(b),.89/(pk||1)),'piano-house-song.wav');say('Saved piano-house-song.wav to your Downloads folder.');
+  download(wav(chansOf(b),.89/(pk||1)),'piano-house-song.wav');say('Klaar: piano-house-song.wav staat in je map Downloads.');
 };
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
 function zip(files){
@@ -649,13 +725,13 @@ function zip(files){
   const size=dir.reduce((s,d)=>s+d.length,0);
   return new Blob([...parts,...dir,new Uint8Array([...u(0x06054b50,4),...u(0,4),...u(files.length,2),...u(files.length,2),...u(size,4),...u(off,4),...u(0,2)])]);
 }
-$('stems').onclick=async()=>{say('Packing stems…');await chain;await tick();
+$('stems').onclick=async()=>{say('De losse sporen worden ingepakt…');await chain;await tick();
   // Live Lite has 8 tracks: the riser shares a file with the percussion
   const files=TRACKS.filter(([id])=>id!=='fx').map(([id])=>{
     let chs=chansOf(stems[id]);
     if(id==='perc')chs=chs.map((d,c)=>d.map((v,i)=>v+stems.fx.getChannelData(c)[i]));
     return [`${id==='perc'?'perc+riser':id}_${loop.bpm}bpm.wav`,wav(chs)]});
-  download(zip(files),'piano-house-stems.zip');say('Saved piano-house-stems.zip. In Ableton set the tempo to '+loop.bpm+' and drag each file to bar 1.')};
+  download(zip(files),'piano-house-stems.zip');say('Klaar: piano-house-stems.zip staat in Downloads. In Ableton: tempo '+loop.bpm+', alle bestanden naar maat 1 slepen met Ctrl ingedrukt.')};
 /* MIDI: drums use the usual drum-rack notes (36 kick, 39 clap, 42/46 hats, 37 perc). 480 ticks per beat, 120 per 16th */
 function midiNotes(part){
   const st=$('style').value,out=[];let b0=0;
@@ -687,10 +763,10 @@ function midiFile(notes,bpm){
   const u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255];
   return new Uint8Array([77,84,104,100,...u32(6),0,0,0,1,1,224,77,84,114,107,...u32(trk.length),...trk]);
 }
-$('midi').onclick=async()=>{say('Packing MIDI…');await chain;await tick();
+$('midi').onclick=async()=>{say('MIDI wordt ingepakt…');await chain;await tick();
   const files=['drums','bass','chords','arp'].map(p=>[p,midiNotes(p)]).filter(x=>x[1].length).map(([p,n])=>[`${p}_${loop.bpm}bpm.mid`,midiFile(n,loop.bpm)]);
   if(!mute.piano)files.push([`piano_${loop.bpm}bpm.wav`,wav(chansOf(stems.piano))]);
-  download(zip(files),'piano-house-midi.zip');say('Saved piano-house-midi.zip. In Ableton set the tempo to '+loop.bpm+', then drag the files to bar 1 (hold Ctrl for separate tracks).')};
-$('savetake').onclick=()=>download(wav([take.rawL,take.rawR]),'my-piano-take.wav');
-addEventListener('beforeunload',e=>{if(take&&take.name==='your recording'){e.preventDefault();e.returnValue=''}});
+  download(zip(files),'piano-house-midi.zip');say('Klaar: piano-house-midi.zip staat in Downloads. In Ableton: tempo '+loop.bpm+', bestanden naar maat 1 slepen met Ctrl, en een instrument op elk MIDI-spoor zetten.')};
+$('savetake').onclick=()=>{download(wav([take.rawL,take.rawR]),'my-piano-take.wav');take.saved=true;say('Klaar: je opname staat als my-piano-take.wav in Downloads.')};
+addEventListener('beforeunload',e=>{if(unsaved()){e.preventDefault();e.returnValue=''}});
 </script></body></html>
